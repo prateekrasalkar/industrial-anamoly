@@ -12,7 +12,7 @@ from database import init_db, engine
 
 BASE=Path(__file__).resolve().parent; DATA_DIR=BASE/'datasets'; DATA_DIR.mkdir(exist_ok=True)
 app=FastAPI(title='Industrial Machine Anomaly Detection Research Workspace',version='5.0.0',description='Dataset inspection, anomaly prediction, sensor-subset experiments and reproducible model evaluation.')
-origins=[x.strip() for x in __import__('os').getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if x.strip()]
+origins=[x.strip().rstrip('/') for x in __import__('os').getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=True,allow_methods=['*'],allow_headers=['*'])
 DATASETS={}
 
