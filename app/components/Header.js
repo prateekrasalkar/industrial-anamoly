@@ -22,7 +22,8 @@ const Header = () => {
         <header className="topbar">
             <Link className="brand-wrap" href="/" onClick={() => setMenuOpen(false)}>
                 <div className="brand-mark" aria-hidden="true">
-                    <span className="brand-mark-inner" />
+                    <span className="brand-mark-pulse" />
+                    <span className="brand-mark-alert" />
                 </div>
                 <span className="brand-title">Industrial Machine Anomaly Detection</span>
             </Link>

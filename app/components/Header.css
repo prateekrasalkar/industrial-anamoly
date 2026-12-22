@@ -27,26 +27,30 @@
     position: relative;
     width: 32px;
     height: 32px;
-    border-radius: 4px;
-    background: #103455;
-    clip-path: polygon(0 38%, 35% 38%, 35% 15%, 58% 15%, 58% 0, 82% 0, 82% 58%, 100% 58%, 100% 100%, 0 100%);
+    overflow: visible;
+    border: 2px solid #103455;
+    border-radius: 50%;
+    background: #f7fbfe;
 }
 
-.brand-mark::before,
-.brand-mark::after,
-.brand-mark-inner {
-    display: none;
-}
-
-.brand-mark-inner {
+.brand-mark-pulse {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 9px;
-    height: 9px;
+    inset: 7px 4px;
     display: block;
-    background: #11a7aa;
-    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    border-bottom: 2px solid #079da7;
+    clip-path: polygon(0 58%, 18% 58%, 28% 8%, 42% 88%, 53% 48%, 68% 48%, 78% 27%, 100% 27%, 100% 100%, 0 100%);
+}
+
+.brand-mark-alert {
+    position: absolute;
+    right: -3px;
+    top: -3px;
+    width: 10px;
+    height: 10px;
+    display: block;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #e05252;
 }
 
 .brand-title {
