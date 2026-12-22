@@ -1,0 +1,3 @@
+# Optional dependency for the first-order MAML implementation.
+# Install separately if you plan to run MAML: python -m pip install -r requirements-meta.txt
+torch>=2.2

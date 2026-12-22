@@ -1,234 +1,37 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
-const modelNames = ['Logistic Regression', 'Random Forest', 'XGBoost', 'CatBoost', 'SVM'];
-const sampleRows = [
-    ['2020-02-01 00:00:00', '0.42', '1.15', '0.98', '-0.21', '0.35'],
-    ['2020-02-01 00:01:00', '0.41', '1.13', '1.02', '-0.19', '0.34'],
-    ['2020-02-01 00:02:00', '0.40', '1.12', '1.01', '-0.18', '0.36'],
-    ['2020-02-01 00:03:00', '0.43', '1.14', '0.99', '-0.20', '0.35'],
-    ['2020-02-01 00:04:00', '0.42', '1.13', '1.00', '-0.17', '0.34'],
-];
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+const models = ['Logistic Regression', 'SVM', 'Random Forest', 'XGBoost', 'Extra Trees', 'KNN', 'Isolation Forest', 'Local Outlier Factor', 'Autoencoder', '1D-CNN', 'LSTM', 'GRU'];
+const pct = (value) => value == null ? '—' : `${(value * 100).toFixed(2)}%`;
 
-function PageHeading({ title, subtitle, eyebrow }) {
-    return (
-        <div className="page-heading">
-            {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-            <h2>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
-        </div>
-    );
+async function request(path, options) {
+    const response = await fetch(`${API}${path}`, options);
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.detail || 'Backend request failed.');
+    return payload;
 }
 
-function UploadDropzone({ onFile }) {
-    const [dragging, setDragging] = useState(false);
-    const inputRef = useRef(null);
+function PageHeading({ title, subtitle, eyebrow }) { return <div className="page-heading">{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>; }
 
-    const takeFile = (file) => {
-        if (file) onFile(file);
-    };
+function UploadDropzone({ onFile }) { const input = useRef(null); return <div className="dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); onFile(event.dataTransfer.files?.[0]); }}><input ref={input} type="file" accept=".csv,.mat,.xlsx,.xls,.parquet,.zip" hidden onChange={(event) => onFile(event.target.files?.[0])} /><span className="drop-icon">↑</span><p>Drag and drop raw machine data here</p><span className="drop-or">or</span><button className="button button-primary button-small" type="button" onClick={() => input.current?.click()}>Browse files</button><small>CSV, MAT, Excel, Parquet or ZIP</small></div>; }
 
-    return (
-        <div
-            className={`dropzone${dragging ? ' is-dragging' : ''}`}
-            onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                takeFile(event.dataTransfer.files?.[0]);
-            }}
-        >
-            <input
-                ref={inputRef}
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                onChange={(event) => takeFile(event.target.files?.[0])}
-                hidden
-            />
-            <span className="drop-icon" aria-hidden="true">↑</span>
-            <p>Drag and drop your CSV or Excel file here</p>
-            <span className="drop-or">or</span>
-            <button className="button button-primary button-small" type="button" onClick={() => inputRef.current?.click()}>
-                Browse files
-            </button>
-            <small>Supported formats: .csv, .xlsx, .xls <span>|</span> Max file size: 100 MB</small>
-        </div>
-    );
-}
-
-function DataTable({ rows = sampleRows, compact = false }) {
-    return (
-        <div className={`table-scroll${compact ? ' table-compact' : ''}`}>
-            <table>
-                <thead>
-                    <tr><th>Timestamp</th><th>DV_eletric</th><th>H1</th><th>COMP</th><th>TP2</th><th>Oil_level</th></tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, rowIndex) => (
-                        <tr key={`${row[0]}-${rowIndex}`}>
-                            {row.map((cell, cellIndex) => <td key={`${cell}-${cellIndex}`}>{cell}</td>)}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-}
-
-export function HomeView() {
-    return (
-        <main className="screen home-screen">
-            <section className="home-hero">
-                <div className="home-photo" aria-hidden="true" />
-                <div className="home-copy">
-                    <span className="eyebrow">Industrial AI for a more reliable tomorrow</span>
-                    <h2>Detect Machine<br />Anomalies <em>Before</em><br />They Cause <em>Downtime</em></h2>
-                    <p>Upload industrial machine sensor data, analyze key parameters, and identify abnormal operating conditions early.</p>
-                    <div className="button-row">
-                        <Link className="button button-primary" href="/prediction"><span aria-hidden="true">↑</span> Upload Data <span aria-hidden="true">→</span></Link>
-                        <Link className="button button-outline" href="/about">Learn More</Link>
-                    </div>
-                </div>
-                <div className="monitor-stack" aria-label="Machine monitoring preview">
-                    <div className="monitor-card">
-                        <div className="monitor-top"><strong>Real-time Sensor Monitoring</strong><span className="status status-normal">● Normal</span></div>
-                        <div className="line-chart normal-chart"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                    </div>
-                    <div className="monitor-card">
-                        <div className="monitor-top"><strong>Anomaly Detection</strong><span className="status status-alert">! Anomaly</span></div>
-                        <div className="line-chart alert-chart"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                    </div>
-                </div>
-                <div className="hero-benefits">
-                    <div><span className="symbol-icon">◇</span><strong>Prevent Unexpected Downtime</strong></div>
-                    <div><span className="symbol-icon">▥</span><strong>Data-Driven Insights</strong></div>
-                    <div><span className="symbol-icon">⚙</span><strong>Multiple ML Models</strong></div>
-                    <div><span className="symbol-icon">☼</span><strong>Explainable Results</strong></div>
-                </div>
-            </section>
-            <section className="home-feature-row" aria-label="Platform capabilities">
-                <Link href="/datasets" className="home-feature"><span className="symbol-icon">▥</span><span><strong>Upload &amp; Validate Data</strong><small>Upload CSV/Excel files with sensor readings.</small></span></Link>
-                <Link href="/models" className="home-feature"><span className="symbol-icon">⚙</span><span><strong>Analyze with ML Models</strong><small>Use trained models to detect abnormal conditions.</small></span></Link>
-                <Link href="/reports" className="home-feature"><span className="symbol-icon">⌕</span><span><strong>Understand the Results</strong><small>View failure probability and key contributors.</small></span></Link>
-                <Link href="/reports" className="home-feature"><span className="symbol-icon">▤</span><span><strong>Generate Reports</strong><small>Access visualizations and historical results.</small></span></Link>
-            </section>
-        </main>
-    );
-}
+export function HomeView() { return <main className="screen home-screen"><section className="home-hero"><div className="home-photo" aria-hidden="true" /><div className="home-copy"><span className="eyebrow">Industrial AI for a more reliable tomorrow</span><h2>Detect Machine<br />Anomalies <em>Before</em><br />They Cause <em>Downtime</em></h2><p>Upload raw industrial machine data, validate sensor inputs, and detect abnormal operating conditions with a real ML backend.</p><div className="button-row"><Link className="button button-primary" href="/prediction">↑ Upload Data →</Link><Link className="button button-outline" href="/about">Learn More</Link></div></div><div className="monitor-stack"><div className="monitor-card"><div className="monitor-top"><strong>Raw Sensor Monitoring</strong><span className="status status-normal">● Ready</span></div><div className="line-chart normal-chart" /></div><div className="monitor-card"><div className="monitor-top"><strong>Backend Anomaly Detection</strong><span className="status status-alert">! Result</span></div><div className="line-chart alert-chart" /></div></div><div className="hero-benefits"><div><span className="symbol-icon">◇</span><strong>Upload raw data</strong></div><div><span className="symbol-icon">▥</span><strong>Validate sensors</strong></div><div><span className="symbol-icon">⚙</span><strong>Run ML models</strong></div><div><span className="symbol-icon">☼</span><strong>Explain results</strong></div></div></section><section className="home-feature-row"><Link href="/prediction" className="home-feature"><span className="symbol-icon">▥</span><span><strong>Upload &amp; Validate Data</strong><small>Send raw CSV/Excel data to the backend.</small></span></Link><Link href="/models" className="home-feature"><span className="symbol-icon">⚙</span><span><strong>Run ML Models</strong><small>Use the real FastAPI model engine.</small></span></Link><Link href="/reports" className="home-feature"><span className="symbol-icon">⌕</span><span><strong>Review Predictions</strong><small>Inspect saved anomaly results.</small></span></Link><Link href="/about" className="home-feature"><span className="symbol-icon">▤</span><span><strong>Research Workspace</strong><small>Compare parameter configurations.</small></span></Link></section></main>; }
 
 export function PredictionView() {
-    const [file, setFile] = useState(null);
-    const [model, setModel] = useState('Logistic Regression (Recommended)');
-    const [result, setResult] = useState('');
-
-    return (
-        <main className="screen">
-            <PageHeading title="Upload and Predict" subtitle="Upload your machine sensor data and get anomaly prediction using trained models." />
-            <div className="prediction-layout">
-                <section className="panel prediction-main">
-                    {file ? (
-                        <div className="file-selected">
-                            <span className="file-icon">▤</span>
-                            <span><strong>{file.name}</strong><small>{(file.size / 1024).toFixed(1)} KB · Ready to analyze</small></span>
-                            <button type="button" className="text-button" onClick={() => { setFile(null); setResult(''); }}>Remove</button>
-                        </div>
-                    ) : <UploadDropzone onFile={(nextFile) => { setFile(nextFile); setResult(''); }} />}
-                    <h3 className="section-title">Example input format</h3>
-                    <DataTable rows={sampleRows.slice(0, 2)} compact />
-                    {result && <div className="result-banner"><span className="status status-normal">Prediction complete</span><strong>{result}</strong><span>Failure probability: 2.4% · Key drivers: DV_eletric, H1</span></div>}
-                </section>
-                <aside className="prediction-side">
-                    <section className="panel model-select-panel">
-                        <label htmlFor="model-select">Selected model</label>
-                        <select id="model-select" value={model} onChange={(event) => setModel(event.target.value)}>
-                            {modelNames.map((name) => <option key={name}>{name}{name === 'Logistic Regression' ? ' (Recommended)' : ''}</option>)}
-                        </select>
-                        <p>Best performance on unseen failure events using 11 sensor features.</p>
-                        <div className="model-detail"><span>Model details:</span><ul><li>Algorithm: {model.replace(' (Recommended)', '')}</li><li>Input features: 11 sensors</li><li>Trained on MetroPT3 dataset</li><li>Evaluation: Time-ordered split</li></ul></div>
-                        <button type="button" className="button button-primary run-button" disabled={!file} onClick={() => setResult('Normal operating condition')}>Run prediction <span aria-hidden="true">→</span></button>
-                    </section>
-                    <section className="panel tips-panel"><h3>Tips for best results</h3><ul><li>Use the same sensor parameters as training data.</li><li>Ensure correct column names and formats.</li><li>Upload continuous time-series data.</li><li>The model returns failure probability and key drivers.</li></ul></section>
-                </aside>
-            </div>
-        </main>
-    );
+    const [file, setFile] = useState(null), [dataset, setDataset] = useState(null), [features, setFeatures] = useState([]), [target, setTarget] = useState(''), [model, setModel] = useState('Random Forest'), [task, setTask] = useState('supervised'), [result, setResult] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
+    const columns = dataset?.columns || [];
+    const inspect = async (nextFile) => { if (!nextFile) return; setFile(nextFile); setBusy(true); setError(''); setResult(null); try { const form = new FormData(); form.append('file', nextFile); const data = await request('/api/datasets/upload', { method: 'POST', body: form }); const nums = data.columns.filter((c) => c.numeric && !c.constant).map((c) => c.name); const label = data.columns.find((c) => /failure|fault|anomaly|label|target|condition/i.test(c.name)); setDataset(data); setFeatures(nums.slice(0, 5)); setTarget(label?.name || ''); } catch (e) { setError(e.message); } finally { setBusy(false); } };
+    const run = async () => { if (!dataset || !features.length || (task === 'supervised' && !target)) return; setBusy(true); setError(''); try { const data = await request('/api/experiments/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataset_id: dataset.dataset_id, target: target || null, features, model, task_type: task, test_size: 0.2, split_mode: 'random' }) }); setResult(data); } catch (e) { setError(e.message); } finally { setBusy(false); } };
+    return <main className="screen"><PageHeading title="Upload and Predict" subtitle="Upload raw sensor data and send it to the backend for preprocessing, model execution and anomaly detection." />{error && <p className="inline-notice">{error}</p>}<div className="prediction-layout"><section className="panel prediction-main">{file ? <div className="file-selected"><span className="file-icon">▤</span><span><strong>{file.name}</strong><small>{dataset ? `${dataset.rows.toLocaleString()} rows inspected` : 'Inspecting raw data...'}</small></span><button className="text-button" onClick={() => { setFile(null); setDataset(null); setResult(null); }}>Remove</button></div> : <UploadDropzone onFile={inspect} />}{dataset && <><h3 className="section-title">Raw data preview</h3><div className="table-scroll table-compact"><table><thead><tr>{columns.slice(0, 6).map((c) => <th key={c.name}>{c.name}</th>)}</tr></thead><tbody>{dataset.preview?.slice(0, 4).map((row, i) => <tr key={i}>{columns.slice(0, 6).map((c) => <td key={c.name}>{String(row[c.name] ?? '—').slice(0, 22)}</td>)}</tr>)}</tbody></table></div></>}{result && <div className="result-banner"><span className="status status-normal">Detection complete · Run #{result.id}</span><strong>Prediction results generated</strong><span>F1-score: {pct(result.metrics?.f1)} · Recall: {pct(result.metrics?.recall)} · AUROC: {pct(result.metrics?.auroc)}</span><a className="text-button" href={`${API}/api/experiments/${result.id}/predictions.csv`}>Download prediction CSV →</a></div>}</section><aside className="prediction-side"><section className="panel model-select-panel"><label>Learning approach</label><select value={task} onChange={(e) => setTask(e.target.value)}><option value="supervised">Supervised classification</option><option value="unsupervised">Unsupervised anomaly detection</option></select><label>Detection algorithm</label><select value={model} onChange={(e) => setModel(e.target.value)}>{models.map((name) => <option key={name}>{name}</option>)}</select><label>Ground-truth target</label><select value={target} onChange={(e) => setTarget(e.target.value)}><option value="">{task === 'unsupervised' ? 'Optional for evaluation' : 'Select label column'}</option>{columns.map((c) => <option key={c.name}>{c.name}</option>)}</select><div className="model-detail"><span>Backend execution</span><ul><li>Dataset validation</li><li>Sensor input selection</li><li>Model training and prediction</li><li>Metrics saved to experiment history</li></ul></div><button className="button button-primary run-button" disabled={busy || !dataset || !features.length || (task === 'supervised' && !target)} onClick={run}>{busy ? 'Running backend...' : 'Detect anomalies →'}</button></section>{dataset && <section className="panel model-select-panel"><label>Sensor parameters ({features.length})</label><div className="featurelist">{columns.filter((c) => c.numeric && c.name !== target).map((c) => <label key={c.name}><input type="checkbox" checked={features.includes(c.name)} onChange={(e) => setFeatures((current) => e.target.checked ? [...current, c.name] : current.filter((name) => name !== c.name))} />{c.name}</label>)}</div></section>}<section className="panel tips-panel"><h3>Input guidance</h3><ul><li>Upload raw machine readings, not prediction results.</li><li>Exclude IDs and timestamps from sensor inputs.</li><li>Use chronological or group splits for time-series data.</li><li>Download the saved prediction rows after execution.</li></ul></section></aside></div></main>;
 }
 
-export function DatasetsView() {
-    const [datasetName, setDatasetName] = useState('MetroPT3 Dataset');
-    const inputRef = useRef(null);
-    return (
-        <main className="screen">
-            <div className="heading-with-action">
-                <PageHeading title="Dataset Information" subtitle="Explore the datasets used for training and evaluating the machine anomaly detection models." />
-                <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" hidden onChange={(event) => event.target.files?.[0] && setDatasetName(event.target.files[0].name)} />
-                <button className="button button-primary" type="button" onClick={() => inputRef.current?.click()}><span aria-hidden="true">↑</span> Upload Data</button>
-            </div>
-            <div className="dataset-grid">
-                <section className="panel dataset-summary">
-                    <h3>{datasetName} <span>(Primary)</span></h3>
-                    <p>Real-world industrial dataset containing sensor readings and failure events from a water treatment plant.</p>
-                    <dl><div><dt>Total records</dt><dd>1,516,948</dd></div><div><dt>Time period</dt><dd>Feb 2020 – Sep 2020</dd></div><div><dt>Number of features</dt><dd>15</dd></div><div><dt>Failure events</dt><dd>4</dd></div><div><dt>Failure class ratio</dt><dd>1.97%</dd></div></dl>
-                    <button type="button" className="text-button" onClick={() => document.getElementById('dataset-preview')?.scrollIntoView({ behavior: 'smooth' })}>View details <span aria-hidden="true">→</span></button>
-                </section>
-                <section className="panel dataset-preview" id="dataset-preview"><h3>Dataset preview</h3><DataTable /></section>
-                <section className="panel insight-panel"><h3>Dataset insights</h3><Insight icon="◉" title="Highly imbalanced" text="Failure class: 1.97%" /><Insight icon="⌘" title="Multiple sensor parameters" text="Electrical, pressure, temperature, flow, etc." /><Insight icon="◷" title="Time series data" text="Continuous sensor readings over 7 months" /><Insight icon="☼" title="Real failure events" text="4 documented failure periods" /></section>
-            </div>
-        </main>
-    );
-}
+export function DatasetsView() { const [datasets, setDatasets] = useState([]), [error, setError] = useState(''), input = useRef(null); const refresh = () => request('/api/datasets').then(setDatasets).catch((e) => setError(e.message)); useEffect(refresh, []); const upload = async (file) => { if (!file) return; const form = new FormData(); form.append('file', file); try { await request('/api/datasets/upload', { method: 'POST', body: form }); refresh(); } catch (e) { setError(e.message); } }; return <main className="screen"><div className="heading-with-action"><PageHeading title="Dataset Information" subtitle="Registered raw datasets from the FastAPI backend." /><input ref={input} type="file" accept=".csv,.mat,.xlsx,.xls,.parquet,.zip" hidden onChange={(e) => upload(e.target.files?.[0])} /><button className="button button-primary" onClick={() => input.current?.click()}>↑ Upload Data</button></div>{error && <p className="inline-notice">{error}</p>}<section className="panel performance-panel"><h3>Backend dataset registry</h3><div className="table-scroll"><table><thead><tr><th>Dataset</th><th>Records</th><th>Created</th></tr></thead><tbody>{datasets.map((d) => <tr key={d.dataset_id}><td>{d.name}</td><td>{Number(d.row_count || 0).toLocaleString()}</td><td>{d.created_at || '—'}</td></tr>)}</tbody></table></div></section></main>; }
 
-function Insight({ icon, title, text }) {
-    return <div className="insight"><span className="symbol-icon">{icon}</span><span><strong>{title}</strong><small>{text}</small></span></div>;
-}
+export function ModelsView() { const [data, setData] = useState(null), [error, setError] = useState(''); useEffect(() => { request('/api/models').then(setData).catch((e) => setError(e.message)); }, []); return <main className="screen"><PageHeading title="Machine Learning Models" subtitle="Models available from the connected backend." />{error && <p className="inline-notice">{error}</p>}<section className="model-cards">{(data?.models || models).map((name, i) => <article className={`panel model-card model-tone-${(i % 5) + 1}`} key={name}><span className="model-symbol">✥</span><h3>{name}</h3><p>{data?.unsupervised?.includes(name) ? 'Unsupervised anomaly detector.' : data?.deep_learning?.includes(name) ? 'Temporal deep-learning model.' : 'Supervised or baseline model.'}</p><Link className="button button-outline button-block" href="/prediction">Use in prediction</Link></article>)}</section></main>; }
 
-export function ModelsView() {
-    const [selected, setSelected] = useState('');
-    const descriptions = ['Simple, interpretable model with strong performance.', 'Ensemble model with good generalization.', 'High performance gradient boosting model.', 'Gradient boosting model with categorical handling.', 'Support vector machine with RBF kernel.'];
-    const scores = [['0.977', '0.7302', '0.9039', '0.8078', '0.9470'], ['0.9881', '0.6885', '0.7623', '0.7236', '0.8762'], ['0.9883', '0.7012', '0.7815', '0.7389', '0.8891'], ['0.9800', '0.6941', '0.7750', '0.7325', '0.8983'], ['0.9865', '0.6423', '0.7184', '0.6781', '0.8546']];
-    return (
-        <main className="screen">
-            <PageHeading title="Machine Learning Models" subtitle="Explore the trained models, their performance, and historical results." />
-            <section className="model-cards">
-                {modelNames.map((name, index) => <article className={`panel model-card model-tone-${index + 1}`} key={name}><span className="model-symbol">{['⬡', '✿', '✥', '◈', '◇'][index]}</span><h3>{name}{index === 0 && <small> (Recommended)</small>}</h3><p>{descriptions[index]}</p><button type="button" className="button button-outline button-block" onClick={() => setSelected(name)}>View results</button></article>)}
-            </section>
-            {selected && <p className="inline-notice">Showing historical results for <strong>{selected}</strong>. <Link href="/reports">Open analysis reports →</Link></p>}
-            <section className="panel performance-panel"><h3>Historical model performance</h3><div className="table-scroll"><table><thead><tr><th>Model</th><th>Features</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>Balanced Accuracy</th><th>ROC-AUC</th><th>PR-AUC</th><th>Trained on</th><th>Actions</th></tr></thead><tbody>{modelNames.map((name, index) => <tr key={name}><td>{name}</td><td>{index === 0 ? '11 (selected)' : '15'}</td>{scores[index].map((score, scoreIndex) => <td key={scoreIndex}>{score}</td>)}<td>0.9678</td><td>0.7054</td><td>MetroPT3</td><td><Link href="/reports" className="table-action">View details</Link></td></tr>)}</tbody></table></div></section>
-        </main>
-    );
-}
+export function ReportsView() { const [runs, setRuns] = useState([]), [error, setError] = useState(''); useEffect(() => { request('/api/experiments/history').then(setRuns).catch((e) => setError(e.message)); }, []); return <main className="screen"><PageHeading title="Analysis Reports" subtitle="Saved backend experiments, metrics and prediction downloads." />{error && <p className="inline-notice">{error}</p>}<section className="panel performance-panel"><h3>Experiment history</h3><div className="table-scroll"><table><thead><tr><th>ID</th><th>Dataset</th><th>Model</th><th>Task</th><th>F1</th><th>AUROC</th><th>Download</th></tr></thead><tbody>{runs.map((run) => <tr key={run.id}><td>#{run.id}</td><td>{run.dataset_name}</td><td>{run.model}</td><td>{run.task_type}</td><td>{pct(run.metrics?.f1)}</td><td>{pct(run.metrics?.auroc)}</td><td><a className="table-action" href={`${API}/api/experiments/${run.id}/predictions.csv`}>CSV</a></td></tr>)}</tbody></table></div></section></main>; }
 
-export function ReportsView() {
-    const [tab, setTab] = useState('Model Performance');
-    return (
-        <main className="screen">
-            <div className="heading-with-action report-heading"><PageHeading title="Analysis Reports" subtitle="View and download historical results, visualizations, and analysis reports." /><label className="date-select"><span aria-hidden="true">▦</span><select aria-label="Report date range"><option>Feb 2020 – Sep 2020</option><option>Last 30 days</option><option>Last 7 days</option></select></label></div>
-            <div className="report-tabs" role="tablist" aria-label="Report categories">{['Model Performance', 'Feature Importance', 'Confusion Matrices', 'Time Series Analysis', 'Failure Events'].map((label) => <button key={label} type="button" role="tab" aria-selected={tab === label} className={tab === label ? 'tab active-tab' : 'tab'} onClick={() => setTab(label)}>{label}</button>)}</div>
-            <section className="report-grid">
-                <article className="panel chart-panel performance-chart"><h3>{tab === 'Model Performance' ? 'Model comparison' : tab}</h3><div className="bar-chart" aria-label="Model score comparison chart">{modelNames.map((name, index) => <div className="bar-group" key={name}><div className="bars"><i style={{ height: `${78 + (index % 3) * 5}%` }} /><i style={{ height: `${64 + (index % 4) * 7}%` }} /><i style={{ height: `${54 + (index % 3) * 8}%` }} /><i style={{ height: `${72 - (index % 2) * 8}%` }} /></div><small>{name.replace(' ', '\n')}</small></div>)}</div><ChartLegend /></article>
-                <article className="panel chart-panel importance-chart"><h3>Feature importance</h3><p className="chart-caption">Logistic Regression · 11 features</p>{[['DV_eletric', '91%'], ['H1', '67%'], ['COMP', '59%'], ['TP2', '43%'], ['Caudal_impulse', '34%'], ['DV_pressure', '27%']].map(([label, width]) => <div className="hbar-row" key={label}><span>{label}</span><div><i style={{ width }} /></div><b>{(parseInt(width, 10) / 18.5).toFixed(2)}</b></div>)}</article>
-                <article className="panel chart-panel confusion-chart"><h3>Confusion matrix</h3><p className="chart-caption">Logistic Regression</p><div className="matrix-label">Predicted <span>Normal&nbsp;&nbsp;&nbsp; Failure</span></div><div className="matrix"><span>Actual<br />Normal</span><b>285,422</b><b className="matrix-light">3,210</b><span>Failure</span><b className="matrix-light">1,284</b><b>11,748</b></div></article>
-            </section>
-            <div className="report-footnote">Showing evaluation results for the MetroPT3 dataset.</div>
-        </main>
-    );
-}
-
-function ChartLegend() {
-    return <div className="chart-legend"><span>Accuracy</span><span>Precision</span><span>Recall</span><span>F1 Score</span></div>;
-}
-
-export function AboutView() {
-    return (
-        <main className="screen about-screen">
-            <section className="about-hero">
-                <div className="about-copy"><PageHeading title="About the Project" /><p>Industrial Machine Anomaly Detection is a data-driven project focused on identifying abnormal operating conditions in industrial machines using machine learning. The system analyzes sensor data, predicts potential failures, and provides explainable results to support predictive maintenance and reduce unexpected downtime.</p></div>
-                <div className="about-photo"><strong>Towards<br />safer, smarter<br />and more reliable<br />industrial operations.</strong></div>
-            </section>
-            <section className="about-feature-row"><Insight icon="▤" title="Real industrial data" text="Based on real-world machine sensor readings." /><Insight icon="⚙" title="Multiple ML models" text="Logistic Regression, Random Forest, XGBoost, CatBoost, SVM." /><Insight icon="☼" title="Explainable AI" text="Understand key sensor drivers behind predictions." /><Insight icon="✥" title="Practical impact" text="Helps in predictive maintenance and improved reliability." /></section>
-        </main>
-    );
-}
+export function AboutView() { return <main className="screen about-screen"><section className="about-hero"><div className="about-copy"><PageHeading title="About the Project" /><p>Industrial Machine Anomaly Detection connects raw machine sensor uploads to a FastAPI research backend. It validates datasets, runs ML/DL experiments, detects abnormal records, and stores reproducible results.</p></div><div className="about-photo"><strong>Towards<br />safer, smarter<br />and more reliable<br />industrial operations.</strong></div></section></main>; }

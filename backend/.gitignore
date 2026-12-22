@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+industrial_lab.db
+.env
+/datasets/*
+!/datasets/.gitkeep
