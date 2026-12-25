@@ -11,6 +11,7 @@ from ml_engine import run_experiment, ALL_MODELS, CLASSIFIERS, UNSUPERVISED, DEE
 from database import init_db, engine
 
 BASE=Path(__file__).resolve().parent; DATA_DIR=BASE/'datasets'; DATA_DIR.mkdir(exist_ok=True)
+BUNDLED_DIR=BASE/'research_datasets'
 app=FastAPI(title='Industrial Machine Anomaly Detection Research Workspace',version='5.0.0',description='Dataset inspection, anomaly prediction, sensor-subset experiments and reproducible model evaluation.')
 origins=[x.strip().rstrip('/') for x in __import__('os').getenv('CORS_ORIGINS','http://localhost:3000,http://127.0.0.1:3000').split(',') if x.strip()]
 app.add_middleware(
@@ -80,6 +81,36 @@ async def upload_dataset(file:UploadFile=File(...)):
 def dataset_history():
     with engine.begin() as c: rows=c.execute(text('SELECT dataset_id,name,row_count,created_at FROM datasets ORDER BY created_at DESC')).mappings().all()
     return [dict(x) for x in rows]
+
+@app.get('/api/datasets/bundled')
+def bundled_datasets():
+    """List the five reproducible research datasets packaged with the platform."""
+    return [{'dataset_id': f'bundled-{p.stem}', 'name': p.name, 'path': str(p), 'available': p.exists()}
+            for p in sorted(BUNDLED_DIR.glob('*.csv'))]
+
+@app.post('/api/datasets/bundled/register')
+def register_bundled_dataset(dataset_id: str):
+    """Register one packaged dataset so it can be used by run and sweep endpoints."""
+    matches = {f'bundled-{p.stem}': p for p in BUNDLED_DIR.glob('*.csv')}
+    path = matches.get(dataset_id)
+    if path is None or not path.exists():
+        raise HTTPException(404, 'Bundled dataset not found.')
+    try:
+        df = read_dataset(str(path)); info = inspect_dataframe(df)
+        DATASETS[dataset_id] = {'path': str(path), 'name': path.name}
+        with engine.begin() as c:
+            params = {'id': dataset_id, 'name': path.name, 'path': str(path), 'rows': info['rows'],
+                      'cols': json.dumps(info['columns'])}
+            exists = c.execute(text('SELECT dataset_id FROM datasets WHERE dataset_id=:id'), {'id': dataset_id}).first()
+            if exists:
+                c.execute(text('''UPDATE datasets SET name=:name,path=:path,row_count=:rows,columns_json=:cols
+                    WHERE dataset_id=:id'''), params)
+            else:
+                c.execute(text('''INSERT INTO datasets(dataset_id,name,path,row_count,columns_json)
+                    VALUES(:id,:name,:path,:rows,:cols)'''), params)
+        return {'dataset_id': dataset_id, 'name': path.name, **info}
+    except Exception as e:
+        raise HTTPException(400, str(e))
 
 @app.get('/api/datasets/{dataset_id}/profile')
 def dataset_profile(dataset_id:str):

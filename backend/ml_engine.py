@@ -84,14 +84,14 @@ def _binary_anomaly_labels(s):
 def _model(name, seed, y_train=None):
     if name=='Logistic Regression': return LogisticRegression(max_iter=2000,class_weight='balanced')
     if name=='SVM': return SVC(probability=True,class_weight='balanced',random_state=seed)
-    if name=='Random Forest': return RandomForestClassifier(n_estimators=300,class_weight='balanced_subsample',random_state=seed,n_jobs=-1)
-    if name=='Extra Trees': return ExtraTreesClassifier(n_estimators=300,class_weight='balanced',random_state=seed,n_jobs=-1)
+    if name=='Random Forest': return RandomForestClassifier(n_estimators=300,class_weight='balanced_subsample',random_state=seed,n_jobs=1)
+    if name=='Extra Trees': return ExtraTreesClassifier(n_estimators=300,class_weight='balanced',random_state=seed,n_jobs=1)
     if name=='KNN': return KNeighborsClassifier(n_neighbors=5,weights='distance')
     if name=='XGBoost':
         try:
             from xgboost import XGBClassifier
             counts=np.bincount(np.asarray(y_train,dtype=int)) if y_train is not None else np.array([1,1])
-            kw={'n_estimators':250,'max_depth':5,'learning_rate':.05,'subsample':.9,'colsample_bytree':.9,'random_state':seed,'n_jobs':-1,'eval_metric':'logloss'}
+            kw={'n_estimators':250,'max_depth':5,'learning_rate':.05,'subsample':.9,'colsample_bytree':.9,'random_state':seed,'n_jobs':1,'eval_metric':'logloss'}
             if len(counts)==2: kw['scale_pos_weight']=float(counts[0]/max(counts[1],1))
             else: kw.update(objective='multi:softprob',num_class=len(counts),eval_metric='mlogloss')
             return XGBClassifier(**kw)
