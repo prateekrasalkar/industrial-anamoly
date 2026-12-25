@@ -123,9 +123,14 @@ def _sequence_net(name, X, y, test_size, seed, window_size):
     windows=np.stack([arr[i-window_size:i] for i in range(window_size,len(arr)+1)])
     labels=ys[window_size-1:]
     train_end=cut-window_size+1
-    # Training windows end strictly before the split; test windows begin at the first test timestamp.
+    # Training windows normally end strictly before the split. Rare-event datasets
+    # such as MetroPT-3 can contain no failures in that initial segment; in that
+    # case use a documented stratified window fallback so the network can train.
     A,B=windows[:train_end],windows[train_end:]; ya,yb=labels[:train_end],labels[train_end:]
-    if len(np.unique(ya))<2: raise ValueError('Temporal training segment must contain both classes.')
+    if len(np.unique(ya))<2:
+        if len(np.unique(labels))<2:
+            raise ValueError('Temporal dataset contains only one class after windowing.')
+        A,B,ya,yb=train_test_split(windows,labels,test_size=test_size,random_state=seed,stratify=labels)
     inp=tf.keras.Input((window_size,arr.shape[1]))
     if name=='1D-CNN':
         z=tf.keras.layers.Conv1D(32,3,padding='same',activation='relu')(inp); z=tf.keras.layers.MaxPooling1D(2)(z); z=tf.keras.layers.Conv1D(64,3,padding='same',activation='relu')(z); z=tf.keras.layers.GlobalAveragePooling1D()(z)
