@@ -48,10 +48,20 @@ def main():
                 started = time.time()
                 try:
                     work = df
+                    effective_target = target
+                    if filename == 'CWRU_Compact_Feature_Dataset.csv' and model in {'Isolation Forest', '1D-CNN'}:
+                        work = work.copy()
+                        work['binary_anomaly'] = work[target].astype(str).str.lower().ne('b').astype(int)
+                        effective_target = 'binary_anomaly'
                     if model == '1D-CNN' and len(work) > 50000:
-                        work = work.iloc[:50000].copy()
+                        # Preserve both classes instead of taking a normal-only prefix.
+                        groups = []
+                        per_class = max(1, 50000 // max(work[effective_target].nunique(), 1))
+                        for _, group in work.groupby(effective_target, dropna=False):
+                            groups.append(group.sample(min(len(group), per_class), random_state=42))
+                        work = pd.concat(groups, ignore_index=True)
                     task = 'unsupervised' if model in {'Isolation Forest', 'Local Outlier Factor', 'Autoencoder'} else 'supervised'
-                    result = run_experiment(work, target, sensor_set, model, task_type=task, test_size=.2, seed=42, cv_folds=3)
+                    result = run_experiment(work, effective_target, sensor_set, model, task_type=task, test_size=.2, seed=42, cv_folds=3)
                     rows.append({'dataset': filename, 'target': target, 'model': model,
                                  'parameter_count': len(sensor_set), 'features': '|'.join(sensor_set),
                                  'rows_used': len(work), 'status': 'complete',
