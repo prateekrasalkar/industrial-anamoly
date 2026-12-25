@@ -131,10 +131,11 @@ def _save_run(dataset_id,ds,target,features,model,task_type,test_size,seed,cv_fo
         'train_rows':result.get('train_rows'),'test_rows':result.get('test_rows'),'prediction_summary':prediction_summary,'config':config}
     with engine.begin() as c:
         q=c.execute(text('''INSERT INTO experiments(dataset_id,dataset_name,dataset_type,target,model,task_type,parameters,metrics,confusion_matrix,feature_importance,train_rows,test_rows,prediction_summary,config)
-        VALUES(:dataset_id,:dataset_name,:dataset_type,:target,:model,:task_type,:parameters,:metrics,:cm,:fi,:train_rows,:test_rows,:pred,:config)'''),
+        VALUES(:dataset_id,:dataset_name,:dataset_type,:target,:model,:task_type,:parameters,:metrics,:cm,:fi,:train_rows,:test_rows,:pred,:config)
+        RETURNING id'''),
         {**record,'parameters':json.dumps(features),'metrics':json.dumps(result['metrics']),'cm':json.dumps(record['confusion_matrix']),'fi':json.dumps(record['feature_importance']),
          'pred':json.dumps(prediction_summary),'config':json.dumps(config)})
-        eid=q.lastrowid
+        eid=q.scalar_one()
     return {'id':eid,**record,**result}
 
 @app.post('/api/experiments/run')
