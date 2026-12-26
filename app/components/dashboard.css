@@ -1341,3 +1341,13 @@ tbody tr:nth-child(even) {
         width: 100%;
     }
 }
+.dataset-rules { margin: 28px 0 42px; padding: 28px; border: 1px solid #d5e4e8; border-radius: 18px; background: #fff; box-shadow: 0 12px 30px rgba(18,65,89,.06); }
+.dataset-rules h2 { margin: 5px 0 8px; color: #0b3760; font-size: 28px; }
+.dataset-rules p { color: #557086; }
+.dataset-rules-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 18px; }
+.dataset-rules-grid div { padding: 15px; border-radius: 12px; background: #f2fafb; }
+.dataset-rules-grid strong, .dataset-rules-grid span { display: block; }
+.dataset-rules-grid strong { margin-bottom: 6px; color: #0b3760; }
+.dataset-rules-grid span { color: #557086; font-size: 14px; line-height: 1.45; }
+@media (max-width: 900px) { .dataset-rules-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 560px) { .dataset-rules { padding: 20px; } .dataset-rules-grid { grid-template-columns: 1fr; } }
